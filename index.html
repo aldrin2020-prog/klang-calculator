@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klang Commission Calculator (Agents)</title>
+<meta name="claude:search" content="A live real estate commission calculator in Malaysian ringgit for a branch team. Enter the gross commission, pick a tier for the closing agent and four upline layers, and switch layers on or off; a payout-by-person table shows own comm, recruiter share and generation share, with a split bar of where the money goes. Light grey page with white cards and a teal accent, like a commission split or overriding calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--ink:#14181f;--soft:#475467;--line:#dfe3e8;--head:#f2f4f7;--teal:#2f6f68;--tealbg:#e6f0ee;--warn:#c2410c;--co:#d0d5dd;--rs:#2f5fd0;--rsbg:#edf2fd;--gs:#b26b00;--gsbg:#fdf4e3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:28px max(4vw,16px) 40px}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.1;font-weight:700;margin:0 0 6px;letter-spacing:-.015em}
+.sub{color:var(--soft);margin:0;font-size:16px}
+input,button,select{font:inherit;color:var(--ink)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:18px 0 0;padding:0;counter-reset:st}
+.steps li{counter-increment:st;display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.4}
+.steps li::before{content:counter(st);flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.bar1{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+select,.btn{min-height:42px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 14px;font-size:16px}
+select{flex:0 1 330px;padding-right:36px;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%2314181f' stroke-width='1.8'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center}
+.btn{font-weight:600;font-size:15px}
+.btn:disabled{opacity:.45;cursor:default}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card small{display:block;color:var(--soft);font-size:15px}
+.card b{display:block;font-size:clamp(20px,2.6vw,27px);font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card span{color:var(--soft);font-size:15px}
+.card.hi{background:linear-gradient(135deg,#2f6f68,#245a54);border-color:var(--teal);color:#fff;border-radius:16px}
+.card.hi small,.card.hi span{color:#d7e7e4}
+.card.rs{background:var(--rsbg);border-color:#c9d7f8}.card.rs b,.card.rs small{color:var(--rs)}
+.card.gs{background:var(--gsbg);border-color:#f3dcae}.card.gs b,.card.gs small{color:var(--gs)}
+.gross{display:flex;align-items:baseline;gap:2px;border-bottom:1.5px solid var(--line);margin:6px 0 10px}
+.gross em{font-style:normal;color:var(--soft);font-size:17px;font-weight:600}
+.gross input{border:0;outline:0;background:none;width:100%;font-size:clamp(20px,2.6vw,27px);font-weight:700;padding:0 0 4px;font-variant-numeric:tabular-nums}
+.gross:focus-within{border-color:var(--teal)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{min-height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;padding:18px 20px 14px}
+.ph h2{font-size:20px;font-weight:700;margin:0;letter-spacing:-.005em}
+.key{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.r{display:grid;grid-template-columns:minmax(170px,1.5fr) 48px minmax(230px,1.5fr) minmax(130px,1fr) minmax(130px,1fr) minmax(130px,.95fr);gap:14px;align-items:center;padding:16px 22px;border-top:1px solid var(--line);transition:background .1s}
+.r:not(.th):not(.tot):hover{background:#fafbfc}
+.r.th{background:var(--head);font-size:14px;color:var(--soft);font-weight:500;padding-block:12px}
+.r.th .h-rs,.r.th .h-gs{font-weight:800;font-size:16px;line-height:1.15}.r.th small{display:block;font-size:12.5px;font-weight:500;color:var(--soft)}
+.h-rs{color:var(--rs)}.h-gs{color:var(--gs)}
+.c-rs,.c-gs{border-radius:8px;padding:6px 10px;margin:-6px 0}
+.c-rs{background:var(--rsbg)}.c-gs{background:var(--gsbg)}
+.c-rs b,.c-rs .rsv{color:var(--rs);font-size:18px;font-weight:700}.c-gs b,.c-gs .gsv{color:var(--gs);font-size:18px;font-weight:700}
+.c-rs b.dash{color:#98a2b3;font-weight:600;font-size:15px}
+.c-rs.z,.c-gs.z{background:transparent}
+.why{display:inline-block;font-style:normal;font-size:13px;background:var(--head);color:var(--soft);border-radius:999px;padding:3px 9px;margin-top:4px;white-space:normal;text-align:center;line-height:1.3}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.num b{display:block;font-weight:600;font-size:17px}
+.num small,.who small{display:block;font-size:14px;line-height:1.35;color:var(--soft)}
+.dash{color:#98a2b3}
+.who{display:flex;align-items:center;gap:12px}
+.av{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:800;background:var(--tealbg);color:var(--teal)}
+.av.ag{background:var(--teal);color:#fff}
+.av.top{background:var(--ink);color:#fff}
+.cl{display:inline-flex;align-items:center;margin-top:5px;min-height:30px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 11px;font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
+.cl[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.cl:disabled{opacity:.5;cursor:default}
+.r.closer{box-shadow:inset 4px 0 0 var(--teal)}
+.r.recv{box-shadow:inset 4px 0 0 var(--rs)}
+.who input{border:0;background:none;padding:2px 4px;margin-left:-4px;border-radius:4px;font-weight:700;font-size:17px;width:100%}
+.who input:hover{background:var(--head)}
+.who input:focus{outline:2px solid var(--teal);background:#fff}
+.tg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);border:0;background:none;padding:0;min-height:44px}
+.tg i{flex:none;width:40px;height:24px;border-radius:99px;background:#d0d5dd;position:relative;transition:background .15s}
+.tg i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.tg[aria-pressed=true] i{background:var(--teal)}
+.tg[aria-pressed=true] i::after{left:19px}
+@media(prefers-reduced-motion:reduce){.tg i,.tg i::after,.r,.stk i{transition:none}}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{min-height:40px;border:0;border-left:1px solid var(--line);background:#fff;font-size:14.5px;padding:0;font-weight:500;color:var(--soft)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;font-weight:600}
+.seg button:disabled{cursor:default}
+.r.off .seg,.r.off .num{opacity:.4}
+.r.tot{background:var(--head);font-weight:700;font-size:16px}
+.r.tot .num:last-child{font-size:20px;color:var(--teal)}
+.notes{padding:12px 20px;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.notes p{margin:6px 0;display:flex;gap:10px;align-items:baseline}
+.notes p::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--warn);transform:translateY(-1px)}
+.notes p.i::before{background:var(--teal)}
+.lbl{display:none}
+@media(max-width:820px){
+ .r.th{display:none}
+ .r{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:16px}
+ .r .who{grid-column:1/3}.r .tc{grid-column:3;justify-self:end}
+ .r .seg{grid-column:1/-1}
+ .r .num{text-align:left}
+ .lbl{display:block;font-size:13px;color:var(--soft);margin-bottom:2px}
+ .why{text-align:left;border-radius:8px}
+ .r.tot .who{grid-column:1/-1}
+ .r.tot>span{display:none}
+ .ph{padding:16px}.notes{padding:12px 16px}
+}
+.flow{padding:0 20px 20px}
+.stk{display:flex;height:14px;border-radius:99px;overflow:hidden;gap:2px;background:var(--head);margin-bottom:14px}
+.stk i{height:100%;transition:width .25s}
+.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 18px}
+.leg div{display:grid;grid-template-columns:10px minmax(0,1fr);gap:2px 8px;font-size:14px}
+.leg i{width:10px;height:10px;border-radius:2px;margin-top:5px}
+.leg b{font-variant-numeric:tabular-nums}
+.leg span{grid-column:2;color:var(--soft);font-size:13px}
+details>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:18px 20px;cursor:pointer;font-weight:700;font-size:17px}
+details>summary::-webkit-details-marker{display:none}
+details>summary span{font-weight:400;font-size:14px;color:var(--soft)}
+details[open]>summary span::before{content:"Hide"}
+details:not([open])>summary span::before{content:"Show"}
+.rules{padding:0 20px 20px;display:grid;gap:16px}
+.rules h3{font-size:16px;margin:0 0 6px}
+.rules p{margin:0;color:var(--soft);font-size:15px;max-width:72ch}
+.ins{display:grid;grid-template-columns:repeat(5,minmax(0,72px));gap:6px}
+.ins.g4{grid-template-columns:repeat(4,minmax(0,72px))}
+.ins input,.one{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px;text-align:center;width:100%;font-variant-numeric:tabular-nums}
+.one{width:90px}
+.ins label{display:block;font-size:12px;color:var(--soft);text-align:center}
+.hideco .co-x{display:none!important}
+.sw{margin-left:auto}
+#promosec{border:2px solid var(--teal)}
+.promoh{background:var(--teal);color:#fff;padding:18px 20px}
+.promoh h2{font-size:22px}.promoh p{color:#d7e7e4;font-size:15px;margin:0}
+.lad{padding:20px;background:var(--tealbg)}
+.stairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+@media(max-width:760px){.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{background:#fff;border:1px solid #cfe3df;border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sth{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13.5px;color:var(--soft)}
+.sth span{background:var(--tealbg);color:var(--teal);border-radius:999px;padding:3px 9px;font-weight:700;font-size:13.5px}
+.sth span:last-child{background:var(--teal);color:#fff}
+.st b{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.st .or{font-size:13px;color:var(--teal);font-weight:600}
+.st .bar{margin-top:10px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,#4f8f86,#2f6f68);height:var(--h)}
+.st .cum{font-size:13.5px;color:var(--soft);margin-top:6px}
+.st .cum strong{color:var(--ink)}
+.top90{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
+.top90 span{background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800}
+.pr{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(130px,.8fr) minmax(110px,.6fr) minmax(220px,1.8fr);gap:14px;align-items:center;padding:14px 20px;border-top:1px solid var(--line)}
+.pr label{display:block;font-size:13px;color:var(--soft);margin-bottom:3px}
+.pr input.f{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;font-variant-numeric:tabular-nums}
+.pr input.f:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+.pr .na{font-size:13px;color:var(--soft);padding-top:18px}
+.pr .who b{display:block;font-size:17px}
+.pg{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--head);margin:4px 0 6px}
+.pg i{height:100%}
+.pst{font-size:18px;font-weight:700}
+.pst.ok{color:var(--teal)}
+.psm{font-size:14px;color:var(--soft)}
+@media(max-width:820px){.pr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:14px 16px}.pr .who,.pr .pgw{grid-column:1/-1}.lad{padding:16px}}
+.hero{background:linear-gradient(135deg,#2f6f68,#245a54);color:#fff;border-radius:16px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:20px;align-items:stretch;margin:0 20px 16px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .big{display:flex;flex-direction:column;justify-content:center;padding:4px 4px 4px 2px}
+.hero small{display:block;color:#cfe3df;font-size:14.5px;line-height:1.35}
+.hero b{display:block;font-size:clamp(20px,2.4vw,24px);font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 2px;white-space:nowrap}
+.hero .big>b{font-size:clamp(34px,5vw,48px);font-weight:800;letter-spacing:-.02em;margin:6px 0}
+.tiles{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.tl{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px}
+.tl .dt{width:10px;height:10px;border-radius:50%;background:#cfe3df}
+.tl small{margin:0}.tl .sub{grid-column:2/4;font-size:12.5px;color:#a9c9c3;margin-top:-2px}
+.tl b{margin:0;text-align:right;font-size:clamp(18px,2.2vw,22px)}
+.tl.rsT .dt{background:#8fb0f7}.tl.rsT b{color:#c7d7fc}.tl.gsT .dt{background:#ffc96b}.tl.gsT b{color:#ffd58a}
+.tl.coT{background:#fff;border-color:#fff}.tl.coT .dt{background:var(--teal)}.tl.coT small{color:var(--ink);font-weight:600}.tl.coT .sub{color:var(--soft)}.tl.coT b{color:var(--teal)}
+.split{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.15);margin:14px 0 8px}
+.split i{display:block;height:100%}.split .a{background:#8fb0f7}.split .b{background:#ffc96b}
+.rate{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,.12);border-radius:99px;padding:6px 12px;font-size:13px;color:#e6f1ef}
+.rate em{font-style:normal;font-weight:700;color:#fff}
+.tree{border-top:1px solid var(--line)}
+.lv{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;padding:18px 20px;border-top:1px solid var(--line);align-items:center}
+.lv:first-child{border-top:0}
+@media(max-width:760px){.lv{grid-template-columns:minmax(0,1fr)}}
+.lh{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.tag{font-weight:700;font-size:16px}
+.pill{font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--head);color:var(--soft)}
+.ppl{display:flex;flex-wrap:wrap;gap:2px}
+.ppl svg{width:var(--s);height:var(--s)}
+.you{display:flex;align-items:center;gap:14px}
+.you svg{width:56px;height:56px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ctl label{font-size:13px;color:var(--soft);display:block;margin:0 0 2px}
+.ctl input,.ctl select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;width:120px;background-color:#fff}
+.ctl select{width:90px;flex:none}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.res div:first-child{grid-column:1/-1}
+.res div{border-radius:10px;padding:10px 12px;background:var(--head)}
+.res small{display:block;font-size:13.5px;color:var(--soft)}
+.res b{display:block;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .rs{background:var(--rsbg)}.res .rs b{color:var(--rs)}
+.res .gs{background:var(--gsbg)}.res .gs b{color:var(--gs)}
+.res .cok{background:#fff;border:1.5px solid var(--ink)}.res .cok b{font-size:20px}.res .cok small:last-child{margin-top:4px;white-space:normal}
+.res .tt{background:var(--tealbg)}.res .tt b{color:var(--teal)}
+.how2{padding:0 20px 18px}.how2 h3{font-size:16px;margin:16px 0 6px}.how2 ul{margin:0;padding-left:18px}.how2 li{color:var(--soft);font-size:15px;margin:0 0 6px;max-width:80ch}
+.saved{
+font-size:14px;color:var(--soft);margin:6px 0 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pico" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.2"/><path d="M3.5 22c0-5 3.8-8.6 8.5-8.6s8.5 3.6 8.5 8.6z"/></symbol></svg>
+<div class="wrap">
+  <h1>Klang Commission Calculator</h1>
+  <p class="sub">Klang branch · choose each person's tier and the payout updates instantly</p>
+
+  <ol class="steps"><li><span><b>Enter the gross comm</b> of the deal, or tap a quick amount.</span></li><li><span><b>Set each person's tier</b>, switch people in or out of the team, and mark who is <b>closing a deal</b>.</span></li><li><span><b>Read the table:</b> each person's own comm, recruiter share (RS) and generation share (GS).</span></li></ol>
+
+  <div class="bar1">
+    <select id="scn" aria-label="Load a scenario"><option value="">Load a scenario...</option></select>
+    <button type="button" class="btn" id="undo">Undo</button>
+    <button type="button" class="btn" id="reset">Reset</button>
+  </div>
+
+  <div class="cards">
+    <div class="card"><small><label for="gross">Gross comm (deal)</label></small>
+      <div class="gross"><em>RM</em><input id="gross" inputmode="decimal"></div>
+      <div class="chips" id="chips"></div></div>
+    <div class="card hi"><small>Total payout</small><b id="k-pct"></b><span id="k-paid"></span></div>
+  </div>
+
+  <section class="panel">
+    <div class="ph"><h2>Payout by person</h2><div class="key"><span><i style="background:var(--teal)"></i>Closing a deal</span><span><i style="background:var(--rsbg);border:1.5px solid var(--rs)"></i>RS: recruiter share</span><span><i style="background:var(--gsbg);border:1.5px solid var(--gs)"></i>GS: generation share</span><span>Tap a name to rename it. Names are samples.</span></div></div>
+    <div class="r th"><span>Person</span><span></span><span>Tier</span><span class="num h-rs">RS<small>Recruiter share</small></span><span class="num h-gs">GS<small>Generation share</small></span><span class="num">Total earned</span></div>
+    <div id="rows"></div>
+    <div class="notes" id="notes"></div>
+  </section>
+
+  <section class="panel" id="promosec">
+    <div class="ph promoh"><h2>Promotion progress</h2><p>Tiering target: RM300K gross comm from 75% to 90%. Active direct = a direct who converted RM15K gross comm.</p></div>
+    <div class="lad" id="lad"></div>
+    <div id="promo" hidden></div>
+  </section>
+
+  <section class="panel" id="teamsec">
+    <div class="ph"><h2>Team overriding projection</h2><p>What a 90% leader earns from four generations, on Klang rules. Change any number below.</p></div>
+    <div class="hero" id="tmhero"></div>
+    <div class="tree" id="tmtree"></div>
+    <div class="how2"><h3>How it is worked out</h3><ul>
+      <li>Each person's own comm is their tier × their gross production. RS and GS are paid on gross comm.</li>
+      <li>Your GS: 2.5% of each 1st-generation person's gross, 1.25% of each 2nd-generation person's gross, 0.75% of the 3rd and 0.5% of the 4th (the rates in Rules and settings).</li>
+      <li>RS on each sale goes to the first upline at 80% or above, at that upline's tier minus the seller's tier. You earn RS on a generation only when every generation between you and it is below 80%.</li>
+      <li>Assumes everyone in a generation recruits the same number of people and produces the same gross comm.</li></ul></div>
+  </section>
+
+  <section class="panel" hidden>
+    <div class="ph"><h2 id="flow-h">Where the money goes</h2></div>
+    <div class="flow"><div class="stk" id="stk" aria-hidden="true"></div><div class="leg" id="leg"></div></div>
+  </section>
+
+  <details class="panel" id="rules">
+    <summary>Rules and settings <span></span></summary>
+    <div class="rules">
+      <div><h3>Tier options (%)</h3><div class="ins" id="tiers"></div></div>
+      <div><h3>Generation share, Layer 1 to 4 (% of gross comm)</h3><div class="ins g4" id="gens"></div></div>
+      <div><h3>Minimum upline tier to earn RS (%)</h3><input class="one" id="minrs" inputmode="decimal"></div>
+      <div><h3>Agent own comm</h3><p>Gross comm × the closing agent's tier. All overriding is based on gross comm.</p></div>
+      <div><h3>Recruiter share (RS)</h3><p>RS goes to the first upline at 80% or above (Layer 1, then 2, 3, 4). It pays that upline's tier minus the agent's tier. If Layer 1 is below 80%, RS goes to the layer above. If that upline's tier is not higher than the agent's, RS is 0.</p></div>
+      <div><h3>Generation share (GS)</h3><p>Every upline that is switched on earns its generation share of gross comm, whatever its tier: Layer 1 2.5%, Layer 2 1.25%, Layer 3 0.75%, Layer 4 0.5%.</p></div>
+      <div><h3>Promotion</h3><p>RM300K in total to go from 75% to 90%, based on gross comm. 75% to 80%: RM60K. 80% to 85%, 85% to 88% and 88% to 90%: RM80K each, or recruit 5 active directs. An active direct has converted at least RM15K gross comm. This deal's gross counts toward the closing agent's target.</p></div>
+      <div><h3>Who closes the deal</h3><p>Tap "Closing" on each person who closes a deal. Each closing person makes one deal of the gross comm entered and earns gross × their own tier. The Klang rules are applied from that closer upward: the first layer above gets 2.5%, then 1.25%, 0.75% and 0.5%, and RS goes to the first upline at 80% or above, at their tier minus the closer's tier. When several people close, each upline's RS and GS add up.</p></div>
+      <div><h3>Switching a layer off</h3><p>A layer that is off earns nothing. The other layers keep their own generation rate, and RS moves to the next upline at 80% or above.</p></div>
+      <div><h3>Worked example</h3><p>RM10,000 gross, agent 80%, Layer 1 85%, Layer 2 88%, Layers 3 and 4 90%. Agent RM8,000. Layer 1: RS 5% RM500 + GS RM250. GS to Layers 2 to 4: RM125, RM75, RM50. Total payout 90%.</p></div>
+    </div>
+  </details>
+  <p class="saved">Inputs are saved in this browser.</p>
+</div>
+
+<script>
+{
+const ROLE=['Generation 4','Generation 3','Generation 2','Generation 1','Highest upline'];
+const SH=['G4','G3','G2','G1','Top'];
+const COL=['#2f6f68','#2f5fd0','#4f7be0','#7d9cea','#aabdf2'];
+const DEF={gc:10000,min:80,esp:2,tiers:[75,80,85,88,90],gen:[2.5,1.25,0.75,0.5],ppl:[{n:'Ali',t:80,on:true,close:true},{n:'Ben',t:85,on:true,close:false},{n:'Chong',t:88,on:true,close:false},{n:'Devi',t:90,on:true,close:false},{n:'Eng',t:90,on:true,close:false}]};
+const PRE=[['Everyone at 90%',[90,90,90,90,90]],['Standard: 80 / 85 / 88 / 90 / 90',[80,85,88,90,90]],['Layer 1 below 80%, RS passes up',[75,75,88,90,90]],['Same tier, no RS',[85,85,88,90,90]]];
+const KEY='klang-agents-v1';
+const STEP=[{amt:60000,rec:false},{amt:80000,rec:true},{amt:80000,rec:true},{amt:80000,rec:true}];
+const K=v=>'RM'+(v/1000).toLocaleString('en-MY',{maximumFractionDigits:1})+'K';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.ppl)||S.ppl.length!==5||!S.tiers)S=structuredClone(DEF);
+S.ppl.forEach((p,i)=>{p.rec=+p.rec||0;p.dr=+p.dr||0;if(typeof p.close!=='boolean')p.close=i===0;if(typeof p.on!=='boolean')p.on=true});
+if(typeof S.esp!=='number')S.esp=2;
+const hist=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rm=v=>'RM'+v.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=v=>(Math.round(v*100)/100).toLocaleString('en-MY',{maximumFractionDigits:2})+'%';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function change(fn){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();fn();render()}
+
+$('scn').innerHTML+=PRE.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+$('chips').innerHTML=[5000,10000,20000,50000].map(v=>`<button type="button" data-g="${v}">${v/1000}K</button>`).join('');
+
+function calc(){
+ const g=+S.gc||0,P=S.ppl;
+ const rows=P.map((p,i)=>({i,name:p.n||SH[i],t:+p.t||0,on:!!p.on,closing:false,own:0,rsR:0,gR:0,con:[]}));
+ const deals=[],notes=[];
+ for(let c=0;c<5;c++){
+  const cl=rows[c];if(!cl.on||!P[c].close)continue;
+  const a=cl.t;cl.closing=true;cl.own=g*a/100;deals.push({c,nm:cl.name,own:cl.own,a});
+  let done=false;
+  for(let i=c+1;i<5;i++){
+   const u=rows[i];if(!u.on)continue;
+   const gen=i-c,gp=+S.gen[gen-1]||0,gR=g*gp/100;let d=0,why='';
+   if(!done){
+    if(u.t<S.min){why=`Below ${S.min}% · passes up`;notes.push(`${esc(u.name)} is below ${S.min}%, so RS on ${esc(cl.name)}'s deal passed up to the next layer.`)}
+    else{done=true;d=Math.max(0,u.t-a);
+     if(d>0)notes.push(`<span class="i"></span>RS of ${pc(d)} on ${esc(cl.name)}'s deal goes to ${esc(u.name)}: ${pc(u.t)} minus ${esc(cl.name)}'s ${pc(a)}.`);
+     else{why='Not above closer\'s tier';notes.push(`No RS for ${esc(u.name)} on ${esc(cl.name)}'s deal: ${pc(u.t)} is not above ${pc(a)}.`)}}
+   }
+   const rsR=g*d/100;u.rsR+=rsR;u.gR+=gR;u.con.push({from:cl.name,gen,gp,gR,d,rsR,why});
+  }
+  if(!done&&c<4)notes.push(`No RS on ${esc(cl.name)}'s deal: no upline above is at ${S.min}% or above.`);
+ }
+ rows.forEach(r=>{r.ov=r.rsR+r.gR;r.tot=r.own+r.ov});
+ const n=deals.length,TG=g*n,paid=rows.reduce((s,r)=>s+r.tot,0),esp=TG*(+S.esp||0)/100;
+ return{g,TG,n,deals,rows,paid,esp,keep:TG-paid-esp,notes};
+}
+
+const seg=(i,t,dis)=>`<div class="seg" role="group" aria-label="${ROLE[i]} tier" style="grid-template-columns:repeat(${S.tiers.length},minmax(0,1fr))">${S.tiers.map(v=>`<button type="button" data-i="${i}" data-t="${v}" aria-pressed="${+v===+t}"${dis?' disabled':''}>${v}%</button>`).join('')}</div>`;
+
+function render(){
+ const ae=document.activeElement, aid=ae&&ae.id&&ae.tagName==='INPUT'&&ae.id!=='gross'?ae.id:null, sel=aid?[ae.selectionStart,ae.selectionEnd]:null, raw=aid?ae.value:null;
+ const R=calc(),r0=R.rows,of=v=>R.TG?v/R.TG*100:0;
+ if(document.activeElement!==$('gross'))$('gross').value=S.gc?S.gc.toLocaleString('en-MY'):'';
+ document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===+S.gc));
+ const rsT=r0.reduce((s,r)=>s+r.rsR,0),gT=r0.reduce((s,r)=>s+r.gR,0);
+ $('k-pct').textContent=pc(of(R.paid));
+ $('k-paid').textContent=`${rm(R.paid)} paid out${R.n>1?` on ${R.n} deals (${rm(R.TG)} gross)`:''} · RS ${rm(rsT)} · GS ${rm(gT)}`;
+
+ const cell=(r,k)=>{
+  const lab=k==='rs'?'Recruiter share':'Generation share', v=k==='rs'?r.rsR:r.gR, c=k==='rs'?r.con.filter(x=>x.rsR>0||x.why):r.con;
+  if(!c.length)return `<div class="num c-${k} z"><span class="lbl">${lab}</span><span class="dash">—</span></div>`;
+  if(c.length===1){const x=c[0];
+   if(k==='rs')return x.rsR>0?`<div class="num c-rs"><span class="lbl">${lab}</span><b>${rm(v)}</b><small>${pc(x.d)} of ${esc(x.from)}'s gross</small></div>`
+     :`<div class="num c-rs z"><span class="lbl">${lab}</span><b class="dash">RM0.00</b><em class="why">${x.why}</em></div>`;
+   return `<div class="num c-gs"><span class="lbl">${lab}</span><b>${rm(v)}</b><small>${pc(x.gp)} of ${esc(x.from)}'s gross</small></div>`;}
+  return `<div class="num c-${k} ${v?'':'z'}"><span class="lbl">${lab}</span><b class="${v?'':'dash'}">${rm(v)}</b><small>${c.map(x=>`${esc(x.from)} ${rm(k==='rs'?x.rsR:x.gR)}`).join('<br>')}</small></div>`;
+ };
+ $('rows').innerHTML=[...r0].reverse().map(r=>{
+  const i=r.i,p=S.ppl[i],off=!r.on;
+  const av=r.closing?'ag':i===4?'top':'';
+  const cl=`<button type="button" class="cl" data-cl="${i}" aria-pressed="${!!p.close&&p.on}"${p.on?'':' disabled'}>${p.close&&p.on?'✓ Closing':'Not closing'}</button>`;
+  const who=`<div class="who"><div class="av ${av}">${SH[i]}</div><div><input id="nm${i}" value="${esc(p.n)}" aria-label="${ROLE[i]} name" placeholder="${ROLE[i]}"><small>${off?'Switched off':ROLE[i]}</small>${cl}</div></div>`;
+  const tg=`<button type="button" class="tg tc" data-on="${i}" aria-pressed="${p.on}" aria-label="${ROLE[i]} on or off" title="${p.on?'Switch off':'Switch on'}"><i></i></button>`;
+  const sg=seg(i,p.t,off);
+  if(off)return `<div class="r off">${who}${tg}${sg}<div class="num"><span class="dash">—</span></div><div class="num"><span class="dash">—</span></div><div class="num"><span class="lbl">Total earned</span><span class="dash">RM0.00</span></div></div>`;
+  const sm=r.closing?(r.ov?`Own ${rm(r.own)}<br>+ overriding ${rm(r.ov)}`:`Own comm ${pc(r.t)}`):`${pc(of(r.tot))} of gross`;
+  return `<div class="r ${r.closing?'closer':r.rsR>0?'recv':''}">${who}${tg}${sg}${cell(r,'rs')}${cell(r,'gs')}<div class="num"><span class="lbl">Total earned</span><b>${rm(r.tot)}</b><small>${sm}</small></div></div>`;
+ }).join('')+`<div class="r tot"><div class="who">Total payout</div><span></span><span></span>
+  <div class="num c-rs"><span class="lbl">Recruiter share</span><span class="rsv">${rm(rsT)}</span></div>
+  <div class="num c-gs"><span class="lbl">Generation share</span><span class="gsv">${rm(gT)}</span></div>
+  <div class="num"><span class="lbl">Total earned</span>${rm(R.paid)}</div></div>`;
+ const ns=[];
+ if(!R.g)ns.push('<p>Enter a gross commission to see the payout.</p>');
+ if(!R.n)ns.push('<p>Nobody is closing a deal. Set at least one person to "Closing".</p>');
+ R.notes.forEach(t=>ns.push(t.startsWith('<span class="i">')?`<p class="i">${t.slice(23)}</p>`:`<p>${t}</p>`));
+ if(R.n)ns.push(`<p class="i">${R.n} deal${R.n>1?'s':''} of ${rm(R.g)} gross each. Generations are counted from the closer upward: the first layer above the closer gets ${pc(+S.gen[0])}, then ${S.gen.slice(1).map(v=>pc(+v)).join(', ')}.</p>`);
+ $('notes').innerHTML=ns.join('');
+ $('flow-h').textContent=`Where the ${rm(R.TG)} goes`;
+ const segs=r0.filter(r=>r.on&&r.tot>0).map(r=>({v:r.tot,c:COL[r.i],t:rm(r.tot),s:`${esc(r.name)} · ${r.closing?'Closing':ROLE[r.i]} · ${pc(of(r.tot))}`}));
+ $('stk').innerHTML=R.TG?segs.filter(s=>s.v>0).map(s=>`<i style="width:${s.v/R.TG*100}%;background:${s.c}"></i>`).join(''):'';
+ $('leg').innerHTML=segs.map(s=>`<div><i style="background:${s.c}"></i><b>${s.t}</b><span>${s.s}</span></div>`).join('');
+ document.body.classList.add('hideco');
+ {let cum=0;
+  $('lad').innerHTML='<div class="stairs">'+STEP.map((st,k)=>{cum+=st.amt;return `<div class="st"><div class="sth"><span>${S.tiers[k]}%</span>→<span>${S.tiers[k+1]}%</span></div><b>${K(st.amt)}</b>${st.rec?'<span class="or">or 5 active directs</span>':''}<div class="bar" style="--h:${8+k*12}px"></div><span class="cum">Total to here <strong>${K(cum)}</strong></span></div>`}).join('')+
+   `</div><div class="top90"><span>${S.tiers[4]}%</span>Top tier reached after ${K(cum)} gross comm in total</div>`;}
+ $('promo').innerHTML=[...r0].reverse().filter(r=>r.on).map(r=>{
+  const i=r.i,p=S.ppl[i],k=S.tiers.findIndex(v=>+v===+p.t),pr=STEP[k],nx=S.tiers[k+1];
+  const av=r.closing?'ag':i===4?'top':'';
+  const who=`<div class="who"><div class="av ${av}">${SH[i]}</div><div><b>${esc(r.name)}</b><small>${p.t}%${nx?' → '+nx+'%':' · top tier'}</small></div></div>`;
+  if(!pr)return `<div class="pr">${who}<div></div><div></div><div class="pgw"><div class="pst ok">At the top tier</div></div></div>`;
+  const add=r.closing?R.g:0, after=p.rec+add, amt=pr.amt, byR=pr.rec&&p.dr>=5;
+  const rest=STEP.slice(k+1).reduce((a,x)=>a+x.amt,0), left=Math.max(0,amt-after);
+  let stt,ok=true;
+  if(byR)stt=`Qualifies for ${nx}% with ${p.dr} active directs`;
+  else if(p.rec>=amt)stt=`Already qualifies for ${nx}%`;
+  else if(after>=amt)stt=`Qualifies for ${nx}% after this deal`;
+  else{ok=false;stt=`${rm(left)} more to ${nx}%`}
+  const w1=Math.min(100,p.rec/amt*100), w2=Math.min(100-w1,add/amt*100);
+  return `<div class="pr">${who}
+   <div><label for="rc${i}">Gross comm closed at ${p.t}%</label><input class="f" id="rc${i}" inputmode="decimal" value="${p.rec?p.rec.toLocaleString('en-MY'):''}" placeholder="0"></div>
+   ${pr.rec?`<div><label for="dr${i}">Active directs (RM15K each)</label><input class="f" id="dr${i}" inputmode="numeric" value="${p.dr||''}" placeholder="0"></div>`:`<div class="na">Recruits don't count for ${p.t}% to ${nx}%</div>`}
+   <div class="pgw"><div class="pst ${ok?'ok':''}">${stt}</div>
+    <div class="pg"><i style="width:${w1}%;background:var(--teal)"></i><i style="width:${w2}%;background:#8fc1b9"></i></div>
+    <div class="psm">${rm(p.rec)}${add?' + '+rm(add)+' this deal':''} of ${K(amt)} gross${rest?` · ${rm(left+rest)} more to reach ${S.tiers[4]}%`:''}</div></div></div>`;
+ }).join('');
+ if(typeof tdraw==='function'&&L)tdraw();
+ $('undo').disabled=!hist.length;
+ if(aid&&$(aid)){$(aid).value=raw;$(aid).focus();try{$(aid).setSelectionRange(...sel)}catch(e){}}
+ save();
+}
+function settings(){
+ $('tiers').innerHTML=S.tiers.map((v,i)=>`<input id="ti${i}" inputmode="decimal" aria-label="Tier option ${i+1}" value="${esc(v)}">`).join('');
+ $('gens').innerHTML=S.gen.map((v,i)=>`<div><input id="ge${i}" inputmode="decimal" aria-label="Layer ${i+1} generation %" value="${esc(v)}"><label for="ge${i}">Layer ${i+1}</label></div>`).join('');
+ $('minrs').value=S.min;
+}
+
+let typing=false;
+$('gross').addEventListener('input',e=>{if(!typing){hist.push(JSON.stringify(S));typing=true}S.gc=parseFloat(e.target.value.replace(/[^0-9.]/g,''))||0;render()});
+$('gross').addEventListener('blur',()=>{typing=false;$('gross').value=S.gc?S.gc.toLocaleString('en-MY'):''});
+$('chips').addEventListener('click',e=>{const g=e.target.dataset.g;if(g)change(()=>S.gc=+g)});
+$('rows').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.cl){const i=+b.dataset.cl;change(()=>S.ppl[i].close=!S.ppl[i].close);$('rows').querySelector(`[data-cl="${i}"]`)?.focus();return}
+ if(b.dataset.on){const i=+b.dataset.on;change(()=>S.ppl[i].on=!S.ppl[i].on);$('rows').querySelector(`[data-on="${i}"]`)?.focus()}
+ else if(b.dataset.t){const i=b.dataset.i,t=b.dataset.t;change(()=>S.ppl[+i].t=+t);$('rows').querySelector(`[data-i="${i}"][data-t="${t}"]`)?.focus()}
+});
+let snap=null;
+document.addEventListener('focusin',e=>{if(/^(nm|ti|ge|minrs|esp)/.test(e.target.id||''))snap=JSON.stringify(S)});
+const take=()=>{if(snap){hist.push(snap);snap=null}};
+$('rows').addEventListener('change',e=>{const m=e.target.id.match(/^nm(\d)$/);if(m){take();S.ppl[+m[1]].n=e.target.value.trim();render()}});
+$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id?.startsWith('nm'))e.target.blur()});
+$('rules').addEventListener('input',e=>{
+ const id=e.target.id,v=parseFloat(e.target.value.replace(/[^0-9.]/g,''))||0;let m;
+ if(id==='minrs'){take();S.min=v}
+ else if(id==='esp'){take();S.esp=v}
+ else if(m=id.match(/^ge(\d)$/)){take();S.gen[+m[1]]=v}
+ else if(m=id.match(/^ti(\d)$/)){take();const k=+m[1],old=S.tiers[k];S.tiers[k]=v;S.ppl.forEach(p=>{if(+p.t===+old)p.t=v})}
+ else return;
+ render();
+});
+let pSnap=null;
+$('promo').addEventListener('focusin',()=>{pSnap=JSON.stringify(S)});
+$('promo').addEventListener('input',e=>{const m=e.target.id.match(/^(rc|dr)(\d)$/);if(!m)return;if(pSnap){hist.push(pSnap);pSnap=null}
+ const v=parseFloat(e.target.value.replace(/[^0-9.]/g,''))||0;S.ppl[+m[2]][m[1]==='rc'?'rec':'dr']=m[1]==='dr'?Math.floor(v):v;render()});
+$('promo').addEventListener('focusout',e=>{if(/^rc\d$/.test(e.target.id))setTimeout(render)});
+$('scn').addEventListener('change',e=>{const v=e.target.value;if(v!=='')change(()=>PRE[+v][1].forEach((t,i)=>{S.ppl[i].t=t;S.ppl[i].on=true;S.ppl[i].close=i===0}));e.target.value=''});
+$('undo').addEventListener('click',()=>{if(hist.length){S=JSON.parse(hist.pop());settings();render()}});
+$('reset').addEventListener('click',()=>{change(()=>{S=structuredClone(DEF)});settings();render()});
+const TKEY='klang-agents-team-v1';
+let L;
+try{L=JSON.parse(localStorage.getItem(TKEY))}catch(e){}
+if(!Array.isArray(L)||L.length!==4)L=[{n:3,t:85,p:100000},{n:3,t:80,p:100000},{n:3,t:80,p:100000},{n:3,t:75,p:100000}];
+const rm0=v=>'RM'+v.toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:0});
+const fmt=v=>v.toLocaleString('en-MY');
+const TCOL=['#2f6f68','#4f8f86','#8fc1b9','#b7d8d2'];
+const icon=c=>`<svg viewBox="0 0 24 24" fill="${c}"><use href="#pico"/></svg>`;
+function tcalc(){
+ const ME=+S.tiers[S.tiers.length-1]||90;let heads=1;
+ return L.map((g,k)=>{
+  heads*=g.n;
+  const gross=heads*g.p, own=gross*g.t/100;
+  // chain above this generation, nearest first: gen k-1 ... gen 1, then you
+  const chain=L.slice(0,k).map(x=>+x.t).reverse().concat([ME]);
+  const fi=chain.findIndex(t=>t>=S.min), d=fi<0?0:Math.max(0,chain[fi]-g.t);
+  const youRS=fi===chain.length-1, rsP=youRS?d:0;
+  const gp=+S.gen[k]||0, rs=gross*rsP/100, gs=gross*gp/100;
+  const rsAll=gross*d/100, gsAll=gross*S.gen.slice(0,k+1).reduce((a,b)=>a+(+b||0),0)/100;
+  const esp=gross*(+S.esp||0)/100, co=gross-own-rsAll-gsAll-esp;
+  return {...g,k,heads,gross,own,rsP,rs,gp,gs,rsAll,gsAll,esp,co,ME,rsTo:fi<0?null:(youRS?'you':`gen ${k-fi}`)};
+ });
+}
+function tdraw(){
+ const R=tcalc(),sum=f=>R.reduce((a,r)=>a+r[f],0);
+ const rs=sum('rs'),gs=sum('gs'),co=sum('co'),espT=sum('esp'),people=sum('heads'),prod=sum('gross'),ov=rs+gs,ME=R[0].ME;
+ $('tmhero').innerHTML=`<div class="big"><small>Your total overriding</small><b>${rm0(ov)}</b><small>From ${fmt(people)} people across 4 generations</small>
+   ${ov&&rs?`<div class="split" role="img" aria-label="Recruiter share ${Math.round(rs/ov*100)}%, generation share ${Math.round(gs/ov*100)}%"><i class="a" style="width:${rs/ov*100}%"></i><i class="b" style="width:${gs/ov*100}%"></i></div>`:''}
+   <span class="rate"><em>${prod?pc(ov/prod*100):'0%'}</em> of your team's gross comm</span></div>
+  <div class="tiles">
+   <div class="tl rsT"><i class="dt"></i><small>Recruiter share</small><b>${rm0(rs)}</b></div>
+   <div class="tl gsT"><i class="dt"></i><small>Generation share</small><b>${rm0(gs)}</b></div>
+   <div class="tl"><i class="dt"></i><small>Team production</small><b>${rm0(prod)}</b><span class="sub">${fmt(people)} people · gross comm</span></div>
+  </div>`;
+ const sz=[30,20,13,9],ORD=['1st','2nd','3rd','4th'];
+ $('tmtree').innerHTML=`<div class="lv"><div class="you">${icon('#14181f')}<div><div class="tag">You</div><span class="pill">${ME}% leader</span></div></div><div></div></div>`+
+ R.map(r=>`<div class="lv">
+  <div><div class="lh"><span class="tag">${ORD[r.k]} generation</span><span class="pill">${fmt(r.heads)} people</span><span class="pill">${r.t}%</span><span class="pill">${rm0(r.p)} each</span></div>
+   <div class="ppl" style="--s:${sz[r.k]}px" aria-label="${r.heads} people">${icon(TCOL[r.k]).repeat(Math.min(r.heads,300))}${r.heads>300?`<span class="pill">+${fmt(r.heads-300)} more</span>`:''}</div>
+   <div class="ctl">
+    <div><label for="tn${r.k}">${r.k?'Recruits per person above':'You recruit'}</label><input id="tn${r.k}" inputmode="numeric" value="${r.n}"></div>
+    <div><label for="tt${r.k}">Tier</label><select id="tt${r.k}">${S.tiers.map(t=>`<option value="${t}"${+t===+r.t?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label for="tp${r.k}">Production each (RM)</label><input id="tp${r.k}" inputmode="numeric" value="${fmt(r.p)}"></div>
+   </div></div>
+  <div class="res">
+   <div><small>Their own comm</small><b>${rm0(r.own)}</b></div>
+   <div class="rs"><small>Your RS ${pc(r.rsP)}${!r.rsP&&r.rsAll&&r.rsTo!=='you'?' (paid to '+r.rsTo+')':''}</small><b>${rm0(r.rs)}</b></div>
+   <div class="gs"><small>Your GS ${pc(r.gp)}</small><b>${rm0(r.gs)}</b></div>
+   <div class="tt" style="grid-column:1/-1"><small>You earn from this generation</small><b>${rm0(r.rs+r.gs)}</b></div>
+  </div></div>`).join('');
+ try{localStorage.setItem(TKEY,JSON.stringify(L))}catch(e){}
+}
+$('tmtree').addEventListener('change',e=>{
+ const m=e.target.id.match(/^t([ntp])(\d)$/);if(!m)return;
+ const v=parseFloat(e.target.value.replace(/[^0-9.]/g,''))||0,g=L[+m[2]];
+ if(m[1]==='n')g.n=Math.max(0,Math.min(20,Math.round(v)));else if(m[1]==='t')g.t=+e.target.value;else g.p=v;
+ tdraw();
+});
+settings();render();
+}
+</script>
+</body>
+</html>
