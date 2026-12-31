@@ -1,4 +1,4 @@
-# Klang Commission Calculator (Agents)
+# Klang Commission Calculator (Agents).
 
 Live commission calculator for Klang agents. Open index.html in any browser.
 
